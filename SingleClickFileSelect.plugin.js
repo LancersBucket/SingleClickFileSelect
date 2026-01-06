@@ -10,19 +10,7 @@
 class EventHijacker {
     constructor() {
         this.mutationObserver = null;
-        this.events = Array(1).fill([null, null]);
-
-        this.settings = {
-            singleAttachButton: true,
-        }
-    }
-
-    setSetting(key, value) {
-        if (key in this.settings) {
-            this.settings[key] = value;
-        }
-        this.stopMutationObserver();
-        this.startMutationObserver();
+        this.event = [null, null];
     }
 
     startMutationObserver() {
@@ -45,60 +33,55 @@ class EventHijacker {
                 if (buttonAdded) break;
             }
             if (buttonAdded) {
-                this.removeEvents();
-                this.addEvents();
+                this.removeEvent();
+                this.addEvent();
             }
         });
         this.mutationObserver.observe(document.body, { childList: true, subtree: true });
 
-        this.removeEvents();
-        this.addEvents();
+        this.removeEvent();
+        this.addEvent();
     }
 
     stopMutationObserver() {
         if (this.mutationObserver) this.mutationObserver.disconnect();
         this.mutationObserver = null;
-        this.removeEvents();
+        this.removeEvent();
     }
 
-    async addEvents() {
-        // Attach Button (Event 0)
-        if (this.settings.singleAttachButton) {
-            const attachButtonElement = document.querySelector('[class*="attachButton"][role=button]');
-            const attachButtonHandler = (e) => {
-                var target = e.target;
-                if (target) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.stopImmediatePropagation();
-                    
-                    var handleClick = async () => {
-                        var doubleClickEvent = new MouseEvent('dblclick', {
-                            bubbles: true,
-                            cancelable: false,
-                            view: window,
-                        });
-                        attachButtonElement.dispatchEvent(doubleClickEvent);
-                    }
-                    handleClick();
+    async addEvent() {
+        const attachButtonElement = document.querySelector('[class*="attachButton"][role=button]');
+        const attachButtonHandler = (e) => {
+            var target = e.target;
+            if (target) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                
+                var handleClick = async () => {
+                    var doubleClickEvent = new MouseEvent('dblclick', {
+                        bubbles: true,
+                        cancelable: false,
+                        view: window,
+                    });
+                    attachButtonElement.dispatchEvent(doubleClickEvent);
                 }
-            };
-            this.events[0] = [attachButtonElement, attachButtonHandler];
-            attachButtonElement.addEventListener('click', attachButtonHandler, { capture: true });
-        }
+                handleClick();
+            }
+        };
+        this.event = [attachButtonElement, attachButtonHandler];
+        attachButtonElement.addEventListener('click', attachButtonHandler, { capture: true });
     }
 
-    removeEvents() {
+    removeEvent() {
         if (!this.events) return;
-        for (const [el, handler] of this.events) {
-            try {
-                el.removeEventListener('click', handler, { capture: true });
-            } catch {}
-            try {
-                el.removeEventListener('click', handler, { capture: false });
-            } catch {}
-        }
-        this.events = [];
+        try {
+            this.event[0].removeEventListener('click', this.event[1], { capture: true });
+        } catch {}
+        try {
+            this.event[0].removeEventListener('click', this.event[1], { capture: false });
+        } catch {}
+        this.event = [];
     }
 }
 
@@ -136,15 +119,12 @@ module.exports = class ChatButtonsBegone {
         this.settings = this.api.Data.load('settings') || {};
 
         if (!this.api.Plugins.isEnabled(meta.name)) {
-            if (this.settings.core.checkForUpdates) {
+            if (this.settings?.core?.checkForUpdates) {
                 this.checkForUpdates();
             }
         }
 
-        this.settingVersion = this.api.Data.load('settingVersion') || '0.0.0';
-
         this.ensureDefaultSettings();
-        this.migrateConfig();
     }
 
     compareVersions(a, b) {
@@ -163,25 +143,6 @@ module.exports = class ChatButtonsBegone {
             if (aPart < bPart) return -1;
         }
         return 0;
-    }
-
-    migrateConfig() {
-        // List of migrations in order
-        const migrations = [];
-
-        let currentVersion = this.settingVersion;
-        migrations.forEach(migration => {
-			if (this.compareVersions(currentVersion, migration.to) < 0) {
-                this.settings = migration.migrate(this.settings);
-				currentVersion = migration.to;
-			}
-		});
-        this.api.Data.save('settings', this.settings);
-        
-        if (this.compareVersions(this.settingVersion, config.info.version) <= 0) {
-            this.settingVersion = config.info.version;
-            this.api.Data.save('settingVersion', this.settingVersion);
-        }
     }
 
     ensureDefaultSettings() {
