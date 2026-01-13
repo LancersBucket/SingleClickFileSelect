@@ -90,7 +90,7 @@ const config = {
         name: 'SingleClickFileSelect',
         version: '1.0.0',
         github: 'https://github.com/LancersBucket/SingleClickFileSelect',
-        github_raw: 'https://raw.githubusercontent.com/LancersBucket/SingleClickFileSelect/refs/heads/SingleClickFileSelect.plugin.js',
+        github_raw: 'https://raw.githubusercontent.com/LancersBucket/SingleClickFileSelect/refs/heads/master/SingleClickFileSelect.plugin.js',
     },
     defaultConfig: [
         {
